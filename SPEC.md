@@ -1897,7 +1897,8 @@ de pesée (§ 15.13), D39 avec la notification de mise à jour (§ 15.14), D40 a
 de la maquette v2 (DESIGN.md, § 15.6), D41 avec le calendrier du Journal (§ 15.15), D42 avec les
 protéines, le stock des compléments et la moyenne sur 7 jours (§ 15.16), D43 avec la carte du corps
 et les muscles travaillés (§ 15.17), D44 avec les exercices au temps (§ 15.18), D45 avec les types de
-séance (§ 15.19), D46 avec les superséries (§ 15.20), D47 avec les séries de chauffe (§ 15.21).
+séance (§ 15.19), D46 avec les superséries (§ 15.20), D47 avec les séries de chauffe (§ 15.21), D48
+avec le glisser pour supprimer une série (§ 15.22).
 
 | n° | Sujet | Réponse | Ce qui est spécifié |
 |---|---|---|---|
@@ -1948,6 +1949,7 @@ séance (§ 15.19), D46 avec les superséries (§ 15.20), D47 avec les séries d
 | D45 | Types de séance : nouveaux préréglages et types personnalisés réutilisables | groupe « Haut / Bas » (Haut du corps, Bas du corps) et Abdos, Fessiers dans Split ; les anciennes séances qui portent un de ces noms en personnalisé sont rattachées au préréglage ; rangée « Mes types » en tête du choix du type (démarrer, renommer) : les noms personnalisés déjà utilisés, les plus récents d'abord, 8 au plus, masquée sans nom ; noms comparés sans casse ni espaces en trop, forme la plus récente affichée, pas de doublon d'un préréglage ; appui long → retirer de « Mes types » après confirmation, séances passées inchangées, le nom revient s'il est réutilisé ; même comparaison pour « même programme » et le type suggéré ; seule la liste des types retirés est stockée (champ facultatif des préférences, sans migration), le reste est calculé à partir des séances | ids `upperBody`, `lowerBody`, `abs`, `glutes` (15 préréglages, 4 groupes) ; nom égal au libellé FR ou EN d'un préréglage = ce préréglage, pour tous les préréglages, à la lecture des séances, au démarrage et au renommage (`name` conservé) ; clé de séance : minuscules, sans accents, suites d'espaces réduites ; « Mes types » = séances terminées sans préréglage, une puce par clé, texte = nom de la plus récente, séance en cours non comptée ; toucher une puce met son nom dans « Personnalisé » ; retrait = `{ name, removedAt }`, le type revient dès qu'une séance de ce nom commencée après le retrait est terminée ; « Retirer » par `ConfirmSheetContent` dans la sheet ; variante de `FilterChip` (appui long, action TalkBack nommée) (§ 2.3, 3.1, 3.14, 4.1, 5.3, 6.3, 10.6, 15.8.3, 15.11.1, 15.12.3, 15.19) |
 | D46 | Superséries, version légère | aucun écran nouveau : « Lier à l'exercice suivant » / « Délier » dans le menu ⋮ du bloc exercice, plusieurs liens à la suite = un circuit ; un trait fin vertical relie les blocs liés, libellé « Supersérie » en petit, gris, sans couleur ; valider une série d'un exercice lié qui n'est pas le dernier : pas de repos (ou le repos de transition s'il est réglé) et la saisie passe à la même série de l'exercice suivant ; la série du dernier exercice : repos normal ; réglage « Repos dans une supersérie » à côté du minuteur, 0 s par défaut (0 à 60 s) ; la notification de séance indique l'exercice suivant de la supersérie ; la séance suivante du même type reprend les liens ; les séries de chauffe n'enchaînent pas ; identifiant de supersérie facultatif sur l'exercice de la séance, sans migration | lien = deux exercices voisins au même `supersetId` ; lier rejoint ou fond les superséries, délier sort l'exercice (les voisins restés liés gardent leur lien), le lien suit les voisins au glisser-déposer et au retrait d'un exercice, jamais lié à l'ajout ; trait de 2 `textTertiary` sur la colonne des numéros, de « + Série » au titre suivant, « Supersérie » `caption` `textSecondary`, lu par TalkBack ; ordre d'enchaînement tour par tour (rang absent sauté) ; transition = un exercice suivant de la supersérie a ce rang non validé → repos en cours arrêté, repos de transition s'il est réglé ; sinon fin du tour → repos normal ; le repos porte le nom de l'exercice suivant de la supersérie ; pavé ouvert sur la série suivante de la supersérie dans cet ordre ; case : le repos seul ; bandeau de repos et prochaine série de la notification (« Valider la série » compris) dans l'ordre d'enchaînement ; puces 0, 10, 15, 20, 30, 45, 60 s ; une série de chauffe (🔄 D47) n'enchaîne jamais et ne compte pas dans les tours ; liens repris au pré-remplissage, pas à l'ajout d'un exercice ; éditeur, résumé, Journal et fiche sans superséries ; `WorkoutExercise.supersetId` et `Preferences.supersetRestSeconds` facultatifs, omis au défaut, lus sans refuser, remis en forme ; composant nouveau `SupersetLink` (§ 3.1, 3.2, 3.14, 4.1, 5.3, 7.2, 15.5, 15.6, 15.7.1, 15.7.4, 15.10.3, 15.20) |
 | D47 | Séries de chauffe (demandées avec les superséries : « les séries de chauffe ne déclenchent pas l'enchaînement », l'app n'en avait pas) | une série peut être marquée « chauffe » : hors des statistiques, sans enchaînement dans une supersérie ; champ facultatif sur la série, sans migration | puce « Chauffe » dans l'en-tête du pavé (séance en cours et éditeur), bascule de la série ouverte ; « C » dans la colonne « # », séries de travail numérotées sans les chauffes, « chauffe k » ailleurs (pavé, notification, TalkBack) ; série comptée = validée et pas de chauffe, pour toutes les statistiques et le CSV (chauffes non exportées) ; progression de la séance, fin ou abandon, série hebdo, temps en salle et Health Connect inchangés ; « Préc. » par rangs séparés, séance de référence = dernière avec une série comptée, suggestion sur les séries de travail ; chauffe validée → repos normal, jamais de transition, placée avant la première série de travail de l'exercice dans l'ordre d'enchaînement ; marquage repris au pré-remplissage ; `Set.warmup` facultatif, omis à `false`, lu sans refuser ; variantes de `KeypadHeader` (puce) et de `SetRow` (numéro « C ») (§ 2.5, 3.1, 3.3, 3.16, 4.1, 5.3, 8, 15.5, 15.7, 15.12, 15.20, 15.21) |
+| D48 | Glisser pour supprimer une série (la suppression par le pavé passait inaperçue) | en séance seulement, glisser une ligne de série vers la gauche révèle un fond rouge avec la poubelle ; relâché après le seuil, la même confirmation que le pavé ; « Annuler » ramène la ligne ; pas de glissement vers la droite ; le bouton du pavé reste ; action TalkBack « Supprimer la série » ; éditeur d'une séance terminée inchangé ; aucun changement du format JSON | seuil = 40 % de la largeur de la ligne (ou un geste rapide), en deçà la ligne revient seule ; au-delà la ligne glisse jusqu'au bout et reste ouverte pendant la confirmation ; fond `downDim`, icône `delete` en `down` — seule exception au « rouge = baisse » de DESIGN.md § 1, le bouton de confirmation restant en inverse ; geste horizontal seulement après le seuil de toucher du système, donc sans effet sur le défilement, le toucher d'une valeur, la case et le glisser-déposer des exercices (appui long sur le titre) ; un glissement commencé sur le bord droit de l'écran reste le geste Retour du système ; titre « Supprimer la chauffe k ? » pour une chauffe ; pavé fermé seulement s'il était sur la série supprimée ; numéros, progression, « Préc. », enchaînement d'une supersérie, notification et chrono suivent la suppression par les règles existantes ; toute série, validée ou non, chrono en cours compris ; composant nouveau `SwipeToDelete`, variante de `SetRow` (actions TalkBack) ; aucun texte nouveau (§ 15.7.1, 15.22) |
 
 **Détail de D15 (corrections)** :
 | bizarrerie de l'app Expo | correction |
@@ -2419,6 +2421,14 @@ du dépôt (conservée au tag `expo-final`), Releases GitHub `v1.0.<n>` publiée
   `SupersetLinkPreview`, `WorkoutScreenSupersetPreview`. À vérifier **sur l'appareil** : marquer une série
   au pavé (TalkBack « Série de chauffe »), numéros après le marquage, « Préc. » d'une chauffe à la séance
   suivante.
+- **Glisser pour supprimer une série** (🔄 D48, § 15.22), branche `feat/glisser-supprimer-serie` :
+  composant `SwipeToDelete` (design system, sur le `SwipeToDismissBox` de Material 3, gauche seulement),
+  posé autour de chaque `SetRow` de `LiveExerciseBlock` ; `SetRow` reçoit des actions TalkBack sur ses
+  valeurs et sa case ; `WorkoutScreen` ouvre la `ConfirmSheet` existante et ne ferme plus le pavé que
+  s'il était sur la série supprimée. Aucune règle nouvelle : `WorkoutRepository.removeSet`,
+  `SetNumbering`, `SupersetRules` et le pré-remplissage inchangés. Tests JVM (suppression puis
+  pré-remplissage de la séance suivante, dernière série, chauffe, supersérie). Aperçus :
+  `SwipeToDeletePreview`.
 
 ---
 
@@ -2618,7 +2628,9 @@ des séries sans repos (ou avec un repos de transition réglable) et le repos no
 par la notification et repris à la séance suivante ; deux champs facultatifs (séance, préférences) ; un
 composant nouveau (`SupersetLink`). **Séries de chauffe** (🔄 D47, § 15.21) : une série marquée « chauffe »
 depuis le pavé, numérotée « C », hors des statistiques et sans enchaînement ; un champ facultatif sur la
-série ; des variantes de l'en-tête du pavé et de la ligne de série.
+série ; des variantes de l'en-tête du pavé et de la ligne de série. **Glisser pour supprimer une série**
+(🔄 D48, § 15.22) : en séance, une ligne de série glissée vers la gauche mène à la confirmation du pavé ;
+aucune donnée nouvelle ; un composant nouveau (`SwipeToDelete`).
 
 ### 15.1 Notes de version (🔄 D27)
 
@@ -3086,7 +3098,8 @@ migration.
   bouton de confirmation reste en inverse, jamais rouge (DESIGN.md § 13). 🔄 D37 : « Terminer »
   ouvre le résumé de la séance (§ 15.12).
 - **Supprimer une série** : bouton « Supprimer la série » de l'en-tête du pavé, puis confirmation
-  en bottom sheet (🔄 jusqu'ici immédiate, § 10.8).
+  en bottom sheet (🔄 jusqu'ici immédiate, § 10.8). 🔄 D48 : aussi en glissant la ligne de série vers la
+  gauche, ou par l'action TalkBack « Supprimer la série » de la ligne, vers la même confirmation (§ 15.22).
 - **Valider une série** (case, pavé ou notification) : comme avant, non validée → validée lance le
   repos avec le nom de l'exercice (§ 2.6, § 7.2) ; la notification de séance et ses actions
   (§ 15.5) sont inchangées.
@@ -6094,3 +6107,82 @@ Clés Android (`strings.xml`).
 | `workout_delete_warmup_title` | Supprimer la chauffe {{n}} ? | Delete warm-up {{n}}? |
 | `workout_notif_warmup` / `_only` | Chauffe {{n}} · {{détail}} / Chauffe {{n}} | Warm-up {{n}} · {{detail}} / Warm-up {{n}} |
 | `workout_notif_warmup_running` | Chauffe {{n}} · en cours | Warm-up {{n}} · running |
+
+### 15.22 Glisser pour supprimer une série (🔄 D48)
+
+La suppression d'une série (bouton « Supprimer la série » de l'en-tête du pavé, § 15.7.1) passait
+inaperçue. Elle reste telle quelle, et un **geste** s'y ajoute : en séance, glisser une ligne de série
+vers la gauche mène à la **même confirmation**. Aucun écran nouveau, aucune donnée nouvelle, aucun texte
+nouveau. Un composant nouveau : `SwipeToDelete` (§ 15.22.5).
+
+#### 15.22.1 Geste
+
+- **Séance en cours seulement**, sur toute ligne de série (§ 15.7.1) : à faire ou validée, de travail ou
+  de chauffe, au temps avec ou sans chrono en cours, en saisie au pavé ou non. L'éditeur d'une séance
+  terminée (§ 2.9, § 15.11.3) ne change pas : pas de geste.
+- **Vers la gauche seulement** : la ligne suit le doigt et découvre, derrière elle, un **fond rouge**
+  (`downDim`) avec l'icône **poubelle** (`delete`, `down`) à droite, dans la colonne de la case. Vers la
+  droite, rien ne bouge.
+- **Seuil** : 40 % de la largeur de la ligne, ou un geste rapide vers la gauche. Relâchée **avant** le
+  seuil, la ligne revient en place, rien d'autre. Relâchée **après**, la ligne glisse jusqu'au bout (fond
+  rouge sur toute la ligne) et la **confirmation** s'ouvre (§ 15.22.2).
+- **Sans gêner le reste** : le geste ne démarre qu'après un déplacement horizontal franc (seuil de toucher
+  du système) ; un défilement vertical, le toucher d'une valeur (pavé), de « Préc. », du chrono ou de la
+  case, et le glisser-déposer des exercices (appui long sur le titre du bloc, § 2.4) fonctionnent comme
+  avant. Un glissement commencé sur le bord droit de l'écran reste le geste **Retour** du système.
+
+#### 15.22.2 Confirmation et effets
+
+- La **même bottom sheet** que depuis le pavé (§ 15.7.1) : « Supprimer la série n ? » (🔄 D47 : « Supprimer
+  la chauffe k ? » pour une série de chauffe, § 15.21.2), « Elle sera retirée de cette séance. »,
+  « Supprimer » (inverse, jamais rouge, DESIGN.md § 13) et « Annuler ».
+- **Annuler** (bouton, retour système, toucher du voile) : la ligne revient en place, rien n'est modifié.
+- **Supprimer** : la série est retirée de la séance (`removeSet`, comme depuis le pavé). Ensuite, par les
+  règles existantes, sans règle nouvelle :
+  - **pavé** : ouvert sur cette série, il se ferme ; ouvert sur une autre série, il y reste ;
+  - **numéros** recalculés (C, 1, 2…, § 15.21.2), progression « 2 / 15 séries » et segments à jour ;
+  - **dernière série** de l'exercice : le bloc reste, sans série, avec « + Série » ;
+  - **supersérie** : l'ordre d'enchaînement saute le rang devenu manquant (§ 15.20.3) — A (3) – B (3),
+    supprimer B2 → A1 B1 A2 B2 A3 ; valider A3 = fin du tour, repos normal ;
+  - **chrono** de cette série (§ 15.18.4) arrêté et effacé, **repos** en cours inchangé, **notification
+    de séance** republiée sur la prochaine série (§ 15.5) ;
+  - **séance suivante du même type** : pré-remplie avec les séries restantes (§ 3.1) ;
+  - plus aucune série validée → « Terminer la séance » propose l'abandon, comme avant (§ 3.3).
+
+#### 15.22.3 Accessibilité
+
+- Chaque ligne de série porte l'**action TalkBack « Supprimer la série »** (sur ses valeurs et sa case,
+  les éléments que TalkBack atteint) : elle ouvre la même confirmation, sans glisser.
+- Le fond rouge et l'icône sont décoratifs (pas de description) ; texte agrandi : la ligne garde sa
+  hauteur minimale, le fond suit sa hauteur.
+
+#### 15.22.4 Format des données
+
+- **Aucun changement** : ni champ, ni version, ni migration ; sauvegarde et export CSV inchangés.
+
+#### 15.22.5 Design system
+
+- **Composant nouveau** `SwipeToDelete` (DESIGN.md § 9.2) : enveloppe une ligne ; glisser vers la gauche
+  seulement, seuil de 40 %, fond `downDim` + icône `delete` en `down` (24, centrée dans une colonne de 48
+  à droite), contenu sur le fond de l'écran (`background`) pour cacher le rouge au repos ; « ouvert » après
+  le seuil jusqu'à ce que l'écran le referme (Annuler) ou retire la ligne (Supprimer). Sur le
+  `SwipeToDismissBox` de Material 3. Aperçu dark et clair : au repos et ouvert.
+- **Variante** de `SetRow` : actions TalkBack facultatives (`customActions`) posées sur ses valeurs et sa
+  case.
+- Exception à DESIGN.md § 1 : le rouge (`down`) marque aussi ce fond de suppression ; le bouton de
+  confirmation reste en inverse.
+
+#### 15.22.6 Règles (testées en JVM)
+
+Pas de règle pure nouvelle ; les tests couvrent la suppression par les règles existantes :
+- supprimer une série puis terminer la séance → la séance suivante du même type pré-remplit **3** séries,
+  pas 4 ;
+- supprimer la dernière série d'un exercice → 0 série, l'exercice reste dans la séance ;
+- supprimer une série de chauffe → numéros recalculés (C, 1, 2 → 1, 2) ;
+- supprimer une série dans une supersérie → ordre d'enchaînement sans le rang manquant, fin du tour.
+
+#### 15.22.7 Textes (FR et EN)
+
+Aucun texte nouveau : l'action TalkBack reprend `workout_delete_set` (« Supprimer la série » / « Delete
+set »), la confirmation `workout_delete_set_title`, `workout_delete_warmup_title`,
+`workout_delete_set_message`, `common_delete` et `common_cancel`.

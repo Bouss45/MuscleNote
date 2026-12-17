@@ -93,7 +93,8 @@ groupées** (15/11/2026) pour toute l'app (SPEC D40) : en clair, fond gris et gr
   + curseur `liveText`). Rien d'autre, même pour attirer l'attention.
 - *Vert (progression)* : variation favorable, « Record », nombre de records battus, puce de
   suggestion de charge (+2,5 kg).
-- *Rouge (baisse)* : variation défavorable, stock bas (« 4 jours »).
+- *Rouge (baisse)* : variation défavorable, stock bas (« 4 jours »). 🔄 D48 : seule exception, le fond
+  `downDim` et la poubelle `down` d'une ligne de série glissée pour la supprimer (`SwipeToDelete`, § 9.2).
 - *Gris* : variation nulle (« identique ») ou sans objectif.
 - *Courbes* : toujours `textPrimary` ; la partie après le point touché en `textTertiary`.
 - *Carte du corps* (🔄 D43) : aucune couleur de sens — principal plein `textPrimary`, secondaire
@@ -244,7 +245,7 @@ Jeu de la maquette : `home`, `calendar_month`, `monitoring`, `restaurant` (+ ple
 `settings`, `arrow_back`, `close`, `more_vert`, `keyboard_arrow_down`, `chevron_right`, `add`,
 `check`, `backspace`, `keyboard_hide`, `history`, `arrow_upward`, `arrow_downward`,
 `emoji_events`, `edit_note`, `straighten`, `photo_camera` ; ajoutées avec la séance en cours :
-`delete` (supprimer la série, en-tête du pavé), `fitness_center` (état vide de la séance) ; avec
+`delete` (supprimer la série, en-tête du pavé ; 🔄 D48 : aussi derrière une ligne glissée), `fitness_center` (état vide de la séance) ; avec
 Nutrition : `pill` (état vide des compléments) ; avec le rappel de pesée (SPEC § 15.13) :
 `notifications` (bouton de la surface « Poids de corps » de Progrès) ; avec les exercices au temps
 (SPEC § 15.18, 🔄 D44) : `play_arrow` et `stop` (chrono d'une série, dans sa ligne), et hors Compose
@@ -517,7 +518,9 @@ padding 20, éléments espacés de 14 ; 🔄 v2, groupe du héros d'un hub group
   la ligne comme de l'en-tête.
 - **Texte agrandi** : la colonne « Préc. » s'élargit avec la police (jusqu'à 1,5 fois), les valeurs
   rétrécissent plutôt que de passer à la ligne. **TalkBack** : chaque valeur se lit avec sa série et
-  sa colonne (`weightDescription` / `repsDescription`, « Série 3, Kg : 82,5 »).
+  sa colonne (`weightDescription` / `repsDescription`, « Série 3, Kg : 82,5 »). 🔄 D48 : actions TalkBack
+  facultatives (`customActions`, « Supprimer la série » en séance) posées sur les valeurs et la case,
+  les éléments que TalkBack atteint.
 
 | état | valeurs | case |
 |---|---|---|
@@ -562,6 +565,17 @@ textuel, ≥ 3:1 sur le fond), au milieu de la colonne des numéros (22) — don
 couvre aussi `extendBelow` (l'écart de 24 de la liste) pour descendre jusqu'au titre du bloc suivant.
 **Aucune couleur** : ni le jaune (le direct), ni le vert (la progression). Un circuit de trois exercices a
 deux liens. TalkBack lit un seul élément, « Supersérie : Développé couché, puis Tractions ».
+
+🔄 **Glisser pour supprimer** — `SwipeToDelete` (D48, SPEC § 15.22 ; hors maquette). Enveloppe une ligne
+(en séance : chaque `SetRow`). Elle glisse **vers la gauche seulement** et découvre un fond `downDim` avec
+l'icône `delete` (24, `down`) centrée dans une colonne de 48 à droite — sous la case. Relâchée avant 40 %
+de la largeur (et sans geste rapide), elle revient ; après, elle glisse jusqu'au bout (fond sur toute la
+ligne) et l'écran ouvre sa confirmation (`ConfirmSheetContent`, bouton en inverse) ; elle reste ouverte
+tant que l'écran le demande (`deleting`) et revient quand il la referme (Annuler). Le contenu est posé sur
+`background` et rogné aux bords de la ligne (rien ne déborde dans la marge). Le geste ne part qu'après le
+seuil de toucher horizontal : défilement, toucher des valeurs et de la case, glisser-déposer des blocs
+inchangés. Fond et icône décoratifs ; l'action TalkBack est portée par le contenu (`SetRow`
+`customActions`). Seul usage du rouge hors de la baisse (§ 2).
 
 **Bandeau de repos** — `RestBanner`. Entre deux séries, **sans fond** : padding 12 en haut, 14 en
 bas, filet en bas, éléments espacés de 10.
@@ -835,7 +849,8 @@ Décidé (13/11/2026) :
   - **note et retrait d'un exercice** : menu ⋮ du bloc → bottom sheet (titre = l'exercice, note
     dans un `StudioTextField`, « Retirer de la séance » en bouton secondaire puis confirmation,
     « Fermer ») ;
-  - **supprimer une série** : bouton `delete` de l'en-tête du pavé, puis confirmation ;
+  - **supprimer une série** : bouton `delete` de l'en-tête du pavé, puis confirmation ; 🔄 D48 : aussi en
+    glissant la ligne vers la gauche (`SwipeToDelete`) ou par l'action TalkBack de la ligne ;
   - **échauffement** : une `ListRow` « Échauffement · 2/5 exercices » en tête de liste, qui ouvre
     une bottom sheet de cinq lignes à cocher ;
   - **puce « précédent »** du bloc : la date de la séance d'où vient la colonne « Préc. » (icône
@@ -989,6 +1004,9 @@ Décidé (18/11/2026, SPEC D46, D47) :
   juste après le minuteur. L'éditeur, le résumé et le Journal ne montrent pas les liens.
 - **Séries de chauffe** : une puce « Chauffe » dans l'en-tête du pavé (variante de `KeypadHeader`) et
   « C » dans la colonne « # » de `SetRow`, aucun composant nouveau.
+- **Glisser pour supprimer une série** (🔄 D48) : en séance, une ligne de série glissée vers la gauche
+  découvre un fond rouge (`downDim`) et la poubelle (`down`), puis la confirmation du pavé ; composant
+  nouveau `SwipeToDelete` et actions TalkBack de `SetRow`. L'éditeur d'une séance terminée n'a pas le geste.
 
 Hors périmètre pour l'instant :
 
@@ -1021,7 +1039,8 @@ Ouvert : rien (la recherche d'exercice est tranchée ci-dessus).
   `ListGroupSegment`, `GroupPosition` testée en JVM, `LocalInListGroup` lu par `ListRow` ; 🔄 D43 :
   `BodyMap.kt` pour la carte du corps et `MuscleLegend`, `BodyMapShapes.kt` pour les tracés copiés du SVG
   et `BodyMapGeometry.kt`, leur géométrie pure — toucher, zones TalkBack —, testée en JVM avec le SVG ;
-  🔄 D46 : `SupersetLink.kt` pour le lien de supersérie).
+  🔄 D46 : `SupersetLink.kt` pour le lien de supersérie ; 🔄 D48 : `SwipeToDelete.kt` pour le glisser
+  pour supprimer, sur le `SwipeToDismissBox` de Material 3).
 - `ui/designsystem/templates/Templates.kt` : les quatre gabarits du § 10 (`HubTemplate` et sa
   variante paresseuse `HubLazyTemplate`, `FicheTemplate` et `FicheLazyTemplate`, `LiveTemplate`,
   `FormSheetTemplate`), en
@@ -1044,7 +1063,8 @@ Ouvert : rien (la recherche d'exercice est tranchée ci-dessus).
   🔄 D44 : `SetRowTimerPreview` (`ActionComponentPreviews` : validée, chrono en cours, autre chrono en
   cours, prête, durée en saisie) ; 🔄 D46, D47 : `SupersetLinkPreview` (série de chauffe « C », « + Série »,
   lien, titre du bloc suivant) et `KeypadHeaderTogglePreview` (puce « Chauffe » sélectionnée ou non)
-  dans `ActionComponentPreviews`.
+  dans `ActionComponentPreviews` ; 🔄 D48 : `SwipeToDeletePreview` (`ActionComponentPreviews` : au repos,
+  ouverte).
 - Textes des composants (libellés d'accessibilité, « Tout voir »…) dans `strings.xml` FR / EN.
 - L'ancien thème (`ui/theme/`, Inter, couleurs de groupe, icônes Outlined) est **retiré** depuis
   l'étape 5b (SPEC § 15.11) : tout écran n'utilise que `Studio`, sans couleur, taille, police ni

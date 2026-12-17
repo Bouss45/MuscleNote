@@ -360,6 +360,11 @@ fun WorkoutScreen(
                         haptics.light()
                         container.launchMutation { repository.addSet(exerciseId) }
                     },
+                    deletingSetId = deleteSetId.takeIf { deleteSetOf == exerciseId },
+                    onDeleteSet = { set ->
+                        deleteSetOf = exerciseId
+                        deleteSetId = set.id
+                    },
                     linkToNext = linkToNext,
                     modifier = if (isDragging) Modifier.background(Studio.colors.surfaceRaised, Studio.shapes.surface) else Modifier,
                     headerModifier = Modifier.longPressDraggableHandle(
@@ -486,7 +491,7 @@ fun WorkoutScreen(
                 haptics.medium()
                 deleteSetOf = null
                 deleteSetId = null
-                entry.close()
+                // Le pavé se ferme seul s'il était sur cette série (sa série disparaît), § 15.22.2.
                 container.launchMutation { repository.removeSet(deleteExercise, deleteSet) }
             },
             onDismiss = {

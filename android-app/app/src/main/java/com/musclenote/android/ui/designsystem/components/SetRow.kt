@@ -29,9 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -131,7 +133,8 @@ fun SetTableHeader(
  * ([onPreviousClick]) ; sans [previous], la colonne disparaît (éditeur d'une séance terminée). La
  * case anime sa validation avec `Studio.motion.expressive`. Avec [timer] (série au temps, séance en
  * cours), la première colonne finit par le bouton du chrono ; chrono en cours, sa valeur est en
- * direct (`liveDim`, `liveText`, sans curseur).
+ * direct (`liveDim`, `liveText`, sans curseur). [customActions] (🔄 D48 : « Supprimer la série ») sont
+ * posées sur les valeurs et la case, les éléments que TalkBack atteint.
  */
 @Composable
 fun SetRow(
@@ -152,6 +155,7 @@ fun SetRow(
     weightDescription: String? = null,
     repsDescription: String? = null,
     timer: SetRowTimer? = null,
+    customActions: List<CustomAccessibilityAction> = emptyList(),
 ) {
     val colors = Studio.colors
     val done = state == SetRowState.Done || state == SetRowState.DoneRecord
@@ -186,7 +190,7 @@ fun SetRow(
         },
         weight = {
             if (timer == null) {
-                SetValue(weight, done, activeField == SetField.Weight, onFieldClick?.let { { it(SetField.Weight) } }, weightDescription)
+                SetValue(weight, done, activeField == SetField.Weight, onFieldClick?.let { { it(SetField.Weight) } }, weightDescription, customActions)
             } else {
                 Box(Modifier.weight(1f)) {
                     SetValue(
@@ -195,6 +199,7 @@ fun SetRow(
                         activeField == SetField.Weight,
                         onFieldClick?.let { { it(SetField.Weight) } },
                         weightDescription,
+                        customActions,
                         live = timer.running,
                     )
                 }
@@ -202,7 +207,7 @@ fun SetRow(
             }
         },
         reps = {
-            SetValue(reps, done, activeField == SetField.Reps, onFieldClick?.let { { it(SetField.Reps) } }, repsDescription)
+            SetValue(reps, done, activeField == SetField.Reps, onFieldClick?.let { { it(SetField.Reps) } }, repsDescription, customActions)
             if (state == SetRowState.DoneRecord && recordLabel != null) {
                 Text(
                     recordLabel,
@@ -213,7 +218,7 @@ fun SetRow(
                 )
             }
         },
-        check = { SetCheck(done, checkDescription, onCheck) },
+        check = { SetCheck(done, checkDescription, onCheck, customActions) },
     )
 }
 
@@ -235,10 +240,21 @@ private fun SetTimerControl(timer: SetRowTimer) {
 }
 
 @Composable
-private fun SetValue(value: String, done: Boolean, active: Boolean, onClick: (() -> Unit)?, description: String?, live: Boolean = false) {
+private fun SetValue(
+    value: String,
+    done: Boolean,
+    active: Boolean,
+    onClick: (() -> Unit)?,
+    description: String?,
+    actions: List<CustomAccessibilityAction>,
+    live: Boolean = false,
+) {
     val colors = Studio.colors
     // TalkBack lit « Série 3, kg : 82,5 » plutôt que « 82,5 » seul.
-    val label = if (description != null) Modifier.semantics { contentDescription = description } else Modifier
+    val label = Modifier.semantics {
+        if (description != null) contentDescription = description
+        if (actions.isNotEmpty()) customActions = actions
+    }
     val click = (if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).then(label)
     if (live && !active) {
         // Chrono en cours (§ 15.18.4) : le temps qui passe, en jaune, sans curseur.
@@ -293,12 +309,15 @@ private fun SetValue(value: String, done: Boolean, active: Boolean, onClick: (()
 }
 
 @Composable
-private fun SetCheck(done: Boolean, description: String, onCheck: () -> Unit) {
+private fun SetCheck(done: Boolean, description: String, onCheck: () -> Unit, actions: List<CustomAccessibilityAction>) {
     CheckBoxVisual(
         done,
         Modifier
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Checkbox, onClick = onCheck)
-            .semantics { contentDescription = description },
+            .semantics {
+                contentDescription = description
+                if (actions.isNotEmpty()) customActions = actions
+            },
     )
 }
 
