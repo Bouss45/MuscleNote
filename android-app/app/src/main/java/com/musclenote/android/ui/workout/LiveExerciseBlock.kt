@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +43,7 @@ import com.musclenote.android.ui.designsystem.components.SetTableHeader
 import com.musclenote.android.ui.designsystem.components.SetTimerButton
 import com.musclenote.android.ui.designsystem.components.StudioChip
 import com.musclenote.android.ui.designsystem.components.SupersetLink
+import com.musclenote.android.ui.designsystem.components.SwipeToDelete
 import com.musclenote.android.ui.designsystem.theme.Studio
 import com.musclenote.android.ui.exercise.spokenDuration
 import java.util.Locale
@@ -87,6 +89,8 @@ internal fun LiveExerciseBlock(
     holdSeconds: Int = 0,
     onTimerClick: (WorkoutSet) -> Unit = {},
     linkToNext: String? = null,
+    deletingSetId: String? = null,
+    onDeleteSet: (WorkoutSet) -> Unit = {},
 ) {
     val fields = SetEntryRules.fields(kind)
     val (firstField, secondField) = fields[0] to fields[1]
@@ -175,41 +179,46 @@ internal fun LiveExerciseBlock(
                 }
                 val previousLabel = previous?.let { previousText(it, kind, locale) } ?: NO_PREVIOUS
                 val isLast = index == exercise.sets.lastIndex
-                SetRow(
-                    index = if (warmup) stringResource(R.string.workout_warmup_short) else number.toString(),
-                    previous = previousLabel,
-                    weight = display(firstField),
-                    reps = display(secondField),
-                    state = if (set.completed) SetRowState.Done else SetRowState.Todo,
-                    checkDescription = stringResource(checkLabel(warmup, set.completed), number),
-                    onCheck = { onCheck(set) },
-                    modifier = Modifier.bringIntoViewRequester(requester),
-                    editingField = when (active) {
-                        firstField -> SetField.Weight
-                        secondField -> SetField.Reps
-                        else -> null
-                    },
-                    onFieldClick = { column -> onFieldClick(set, if (column == SetField.Weight) firstField else secondField) },
-                    onPreviousClick = previous?.let { { onPreviousClick(set, it) } },
-                    previousClickLabel = stringResource(R.string.workout_previous_copy, previousLabel),
-                    showDivider = !isLast || restAnchor == set.id,
-                    weightDescription = stringResource(valueLabel(warmup), number, fieldLabel(firstField), spoken(firstField)),
-                    repsDescription = stringResource(valueLabel(warmup), number, fieldLabel(secondField), spoken(secondField)),
-                    timer = if (kind == SetKind.Timed) {
-                        SetRowTimer(
-                            button = when {
-                                running -> SetTimerButton.Stop
-                                set.completed -> SetTimerButton.None
-                                timer != null -> SetTimerButton.Unavailable
-                                else -> SetTimerButton.Start
-                            },
-                            description = stringResource(timerLabel(warmup, running), number),
-                            onClick = { onTimerClick(set) },
-                        )
-                    } else {
-                        null
-                    },
-                )
+                val deleteLabel = stringResource(R.string.workout_delete_set)
+                // 🔄 D48 : glisser vers la gauche ou action TalkBack → la confirmation du pavé (§ 15.22).
+                SwipeToDelete(deleting = deletingSetId == set.id, onDelete = { onDeleteSet(set) }) {
+                    SetRow(
+                        index = if (warmup) stringResource(R.string.workout_warmup_short) else number.toString(),
+                        previous = previousLabel,
+                        weight = display(firstField),
+                        reps = display(secondField),
+                        state = if (set.completed) SetRowState.Done else SetRowState.Todo,
+                        checkDescription = stringResource(checkLabel(warmup, set.completed), number),
+                        onCheck = { onCheck(set) },
+                        modifier = Modifier.bringIntoViewRequester(requester),
+                        editingField = when (active) {
+                            firstField -> SetField.Weight
+                            secondField -> SetField.Reps
+                            else -> null
+                        },
+                        onFieldClick = { column -> onFieldClick(set, if (column == SetField.Weight) firstField else secondField) },
+                        onPreviousClick = previous?.let { { onPreviousClick(set, it) } },
+                        previousClickLabel = stringResource(R.string.workout_previous_copy, previousLabel),
+                        showDivider = !isLast || restAnchor == set.id,
+                        weightDescription = stringResource(valueLabel(warmup), number, fieldLabel(firstField), spoken(firstField)),
+                        repsDescription = stringResource(valueLabel(warmup), number, fieldLabel(secondField), spoken(secondField)),
+                        timer = if (kind == SetKind.Timed) {
+                            SetRowTimer(
+                                button = when {
+                                    running -> SetTimerButton.Stop
+                                    set.completed -> SetTimerButton.None
+                                    timer != null -> SetTimerButton.Unavailable
+                                    else -> SetTimerButton.Start
+                                },
+                                description = stringResource(timerLabel(warmup, running), number),
+                                onClick = { onTimerClick(set) },
+                            )
+                        } else {
+                            null
+                        },
+                        customActions = listOf(CustomAccessibilityAction(deleteLabel) { onDeleteSet(set); true }),
+                    )
+                }
                 if (restAnchor == set.id) rest()
             }
         }
