@@ -46,6 +46,7 @@ import com.musclenote.android.ui.designsystem.components.StudioIconButton
 import com.musclenote.android.ui.designsystem.components.StudioNavigationBar
 import com.musclenote.android.ui.designsystem.components.StudioTextField
 import com.musclenote.android.ui.designsystem.components.SupersetLink
+import com.musclenote.android.ui.designsystem.components.SwipeToDelete
 import com.musclenote.android.ui.designsystem.theme.Studio
 
 /*
@@ -342,6 +343,23 @@ private fun SupersetLinkPreview() = StudioComponentPreview {
         SupersetLink("Supersérie", "Supersérie : Développé couché, puis Tractions", extendBelow = Studio.spacing.l)
         Spacer(Modifier.height(Studio.spacing.l))
         ExerciseBlockHeader("Tractions", onOpenDetails = {}, onMore = {})
+    }
+}
+
+/**
+ * 🔄 D48 : glisser pour supprimer une série (SPEC § 15.22). Au repos, la ligne cache le fond ; ouverte
+ * (seuil dépassé, confirmation affichée), le fond `downDim` et la poubelle `down` occupent la ligne.
+ */
+@StudioComponentPreviews
+@Composable
+private fun SwipeToDeletePreview() = StudioComponentPreview {
+    StateCaption("Au repos")
+    SwipeToDelete(deleting = false, onDelete = {}) {
+        SetRow("1", "80 × 8", "82,5", "8", SetRowState.Done, "Série 1 validée", {})
+    }
+    StateCaption("Ouverte, confirmation affichée")
+    SwipeToDelete(deleting = true, onDelete = {}) {
+        SetRow("2", "80 × 8", "82,5", "8", SetRowState.Todo, "Valider la série 2", {})
     }
 }
 

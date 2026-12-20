@@ -13,6 +13,9 @@ import com.musclenote.android.data.model.WorkoutSet
 import com.musclenote.android.data.storage.DataFiles
 import com.musclenote.android.data.util.TimeSource
 import com.musclenote.android.data.workout.CustomExerciseDeletion
+import com.musclenote.android.data.workout.SetNumber
+import com.musclenote.android.data.workout.SetNumbering
+import com.musclenote.android.data.workout.SupersetRules
 import com.musclenote.android.data.workout.WorkoutEnd
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -629,5 +632,72 @@ class WorkoutRepositoryTest {
             assertEquals(listOf(ExerciseType.Reps, ExerciseType.Timed), repo.customExercises.value.map { it.type })
         }
         assertTrue(dataDir.listFiles()!!.none { it.name.contains("corrupt") })
+    }
+
+    // ─── § 15.22 (🔄 D48) : supprimer une série en séance ────────────────────────
+
+    @Test
+    fun `une série supprimée n'est pas reprise par la séance suivante du même type`() = runBlocking<Unit> {
+        coroutineScope {
+            val repo = repository()
+            repo.startWorkout(80.0, PresetId.Legs, "Legs")
+            repo.addExerciseToWorkout(LIFT)
+            repeat(4) { repo.addSet(LIFT) }
+            repo.sets(LIFT).forEach { repo.toggleSetCompleted(LIFT, it.id) }
+            repo.removeSet(LIFT, repo.sets(LIFT)[1].id)
+            assertTrue(repo.endWorkout() is WorkoutEnd.Finished)
+
+            repo.startWorkout(80.0, PresetId.Legs, "Legs")
+            assertEquals(3, repo.sets(LIFT).size)
+        }
+    }
+
+    @Test
+    fun `supprimer la dernière série laisse l'exercice sans série dans la séance`() = runBlocking<Unit> {
+        coroutineScope {
+            val repo = repository()
+            repo.startWithOneSet(completed = true)
+            repo.removeSet(LIFT, repo.sets(LIFT).single().id)
+            assertEquals(listOf(LIFT), repo.currentWorkout.value!!.exercises.map { it.exerciseId })
+            assertTrue(repo.sets(LIFT).isEmpty())
+            assertEquals(WorkoutEnd.Abandoned, repo.endWorkout())
+        }
+    }
+
+    @Test
+    fun `supprimer une série de chauffe renumérote les séries`() = runBlocking<Unit> {
+        coroutineScope {
+            val repo = repository()
+            repo.startWorkout(80.0, null, "Dos")
+            repo.addExerciseToWorkout(LIFT)
+            repeat(3) { repo.addSet(LIFT) }
+            val warmup = repo.sets(LIFT).first().id
+            repo.updateSet(LIFT, warmup) { it.copy(warmup = true) }
+            assertEquals(listOf(SetNumber(true, 1), SetNumber(false, 1), SetNumber(false, 2)), SetNumbering.of(repo.sets(LIFT)))
+
+            repo.removeSet(LIFT, warmup)
+            assertEquals(listOf(SetNumber(false, 1), SetNumber(false, 2)), SetNumbering.of(repo.sets(LIFT)))
+        }
+    }
+
+    @Test
+    fun `dans une supersérie l'enchaînement saute le rang supprimé`() = runBlocking<Unit> {
+        coroutineScope {
+            val repo = repository()
+            repo.startWorkout(80.0, null, "Full")
+            for (id in listOf("bench", "pullup")) {
+                repo.addExerciseToWorkout(id)
+                repeat(3) { repo.addSet(id) }
+            }
+            repo.linkToNext("bench")
+            repo.removeSet("pullup", repo.sets("pullup")[1].id)
+
+            val exercises = repo.currentWorkout.value!!.exercises
+            val chain = SupersetRules.chainOrder(exercises).map { "${it.exercise.exerciseId}${it.number}" }
+            assertEquals(listOf("bench1", "pullup1", "bench2", "pullup2", "bench3"), chain)
+            val afterLast = SupersetRules.afterCompleting(exercises, "bench", repo.sets("bench")[2].id)
+            assertFalse(afterLast.transition)
+            assertNull(afterLast.next)
+        }
     }
 }
